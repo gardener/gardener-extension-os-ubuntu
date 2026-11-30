@@ -137,7 +137,7 @@ func validateAptRepositories(config []configv1alpha1.AptRepository, fldPath *fie
 			}
 		}
 		if repo.Suite != "" && !validAptSuite.MatchString(repo.Suite) {
-			allErrs = append(allErrs, field.Invalid(repoPath.Child("suite"), repo.Suite, "must be a valid apt suite (alphanumeric, dots, underscores, slashes, hyphens)"))
+			allErrs = append(allErrs, field.Invalid(repoPath.Child("suite"), repo.Suite, "must be a valid apt suite (alphanumeric, dots, underscores, slashes, hyphens and $)"))
 		}
 		for j, component := range repo.Components {
 			if !validAptComponent.MatchString(component) {
