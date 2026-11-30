@@ -120,11 +120,12 @@ func validateAptRepositories(config []configv1alpha1.AptRepository, fldPath *fie
 		if repo.Key != "" && repo.KeyURL != "" {
 			allErrs = append(allErrs, field.Forbidden(repoPath.Child("keyUrl"), "key and keyUrl are mutually exclusive"))
 		}
-		if repo.KeyURL != "" && !isValidURL(repo.KeyURL) {
-			allErrs = append(allErrs, field.Invalid(repoPath.Child("keyUrl"), repo.KeyURL, "invalid URL"))
-		}
-		if repo.KeyURL != "" && isValidURL(repo.KeyURL) && !isHTTPSURL(repo.KeyURL) {
-			allErrs = append(allErrs, field.Invalid(repoPath.Child("keyUrl"), repo.KeyURL, "must use the https scheme"))
+        if repo.KeyURL != "" {
+            if !isValidURL(repo.KeyURL) {
+                allErrs = append(allErrs, field.Invalid(repoPath.Child("keyUrl"), repo.KeyURL, "invalid URL"))
+            } else if !isHTTPSURL(repo.KeyURL) {
+                allErrs = append(allErrs, field.Invalid(repoPath.Child("keyUrl"), repo.KeyURL, "must use the https scheme"))
+            }
 		}
 		if repo.KeyFormat != "" {
 			if repo.KeyURL == "" {
@@ -247,6 +248,10 @@ func validateAPTArchive(config []configv1alpha1.APTArchive, fldPath *field.Path)
 }
 
 func isValidURL(uri string) bool {
+    if strings.ContainsFunc(uri, unicode.IsSpace) {
+        return false
+    }
+
 	u, err := url.Parse(uri)
 	if err != nil {
 		return false
@@ -261,5 +266,5 @@ func isHTTPSURL(uri string) bool {
 		return false
 	}
 
-	return u.Scheme == "https"
+	return strings.EqualFold(u.Scheme, "https")
 }
