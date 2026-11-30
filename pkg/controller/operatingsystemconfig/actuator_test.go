@@ -133,13 +133,13 @@ var _ = Describe("Actuator", func() {
 					APTConfig: &v1alpha1.APTConfig{
 						PreserveSourcesList: false,
 						Primary: []v1alpha1.APTArchive{
-							v1alpha1.APTArchive{
+							{
 								Arches: []v1alpha1.Architecture{v1alpha1.ArchDefault},
 								URI:    "http://packages.ubuntu-mirror.example.com/apt-mirror/ubuntu",
 							},
 						},
 						Security: []v1alpha1.APTArchive{
-							v1alpha1.APTArchive{
+							{
 								Arches: []v1alpha1.Architecture{v1alpha1.ArchDefault},
 								URI:    "http://packages.ubuntu-mirror.example.com/apt-mirror/ubuntu",
 							},
@@ -150,6 +150,38 @@ var _ = Describe("Actuator", func() {
 				Expect(err).NotTo(HaveOccurred())
 
 				expectUserDataToMatch(userData, fixtures.UserDataCustomAptConfig)
+				Expect(extensionUnits).To(BeEmpty())
+				Expect(extensionFiles).To(BeEmpty())
+				Expect(inplaceUpdateStatus).To(BeNil())
+			})
+
+			It("should eliminate potentially malicious \\r or \\n in repository suite or components with spaces", func() {
+				extensionConfig := Config{ExtensionConfig: &v1alpha1.ExtensionConfig{
+					AptRepositories: []v1alpha1.AptRepository{
+						{
+							Name:       "docker",
+							URI:        "https://download.docker.com/linux/ubuntu",
+							Components: []string{"main\rstable\nunstable"},
+						},
+						{
+							Name:  "foo",
+							URI:   "https://foo.com/repository",
+							Suite: "mainline\ninvalid",
+						},
+						{
+							Name:  "morefoo",
+							URI:   "https://morefoo.com/repository",
+							Suite: "mainline\rinvalid",
+						},
+					},
+				}}
+
+				actuator = NewActuator(mgr, extensionConfig)
+				userData, extensionUnits, extensionFiles, inplaceUpdateStatus, err := actuator.Reconcile(ctx, log, osc)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(err).NotTo(HaveOccurred())
+
+				expectUserDataToMatch(userData, fixtures.UserDataAptReposWithMaliciousNewlines)
 				Expect(extensionUnits).To(BeEmpty())
 				Expect(extensionFiles).To(BeEmpty())
 				Expect(inplaceUpdateStatus).To(BeNil())

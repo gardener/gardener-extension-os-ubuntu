@@ -38,3 +38,6 @@ var UserDataPinnedDepsWithFallback string
 
 //go:embed UserDataPinnedDepsDifferentNames.yaml
 var UserDataPinnedDepsDifferentNames string
+
+//go:embed UserDataAptReposWithNewlines.yaml
+var UserDataAptReposWithMaliciousNewlines string

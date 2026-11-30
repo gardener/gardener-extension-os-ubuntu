@@ -234,9 +234,17 @@ func (a *actuator) createAPTCloudConfig() (internal.FilePart, error) {
 			if suite == "" {
 				suite = "$RELEASE"
 			}
+			suite, _, _ = strings.Cut(suite, "\n")
+			suite, _, _ = strings.Cut(suite, "\r")
+
 			components := repo.Components
 			if len(components) == 0 {
 				components = []string{"stable"}
+			}
+
+			r := strings.NewReplacer("\n", " ", "\r", " ")
+			for i, c := range components {
+				components[i] = r.Replace(c)
 			}
 
 			source := fmt.Sprintf("deb %s %s %s", repo.URI, suite, strings.Join(components, " "))
