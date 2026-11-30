@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/validation/field"
@@ -120,12 +121,12 @@ func validateAptRepositories(config []configv1alpha1.AptRepository, fldPath *fie
 		if repo.Key != "" && repo.KeyURL != "" {
 			allErrs = append(allErrs, field.Forbidden(repoPath.Child("keyUrl"), "key and keyUrl are mutually exclusive"))
 		}
-        if repo.KeyURL != "" {
-            if !isValidURL(repo.KeyURL) {
-                allErrs = append(allErrs, field.Invalid(repoPath.Child("keyUrl"), repo.KeyURL, "invalid URL"))
-            } else if !isHTTPSURL(repo.KeyURL) {
-                allErrs = append(allErrs, field.Invalid(repoPath.Child("keyUrl"), repo.KeyURL, "must use the https scheme"))
-            }
+		if repo.KeyURL != "" {
+			if !isValidURL(repo.KeyURL) {
+				allErrs = append(allErrs, field.Invalid(repoPath.Child("keyUrl"), repo.KeyURL, "invalid URL"))
+			} else if !isHTTPSURL(repo.KeyURL) {
+				allErrs = append(allErrs, field.Invalid(repoPath.Child("keyUrl"), repo.KeyURL, "must use the https scheme"))
+			}
 		}
 		if repo.KeyFormat != "" {
 			if repo.KeyURL == "" {
@@ -248,9 +249,9 @@ func validateAPTArchive(config []configv1alpha1.APTArchive, fldPath *field.Path)
 }
 
 func isValidURL(uri string) bool {
-    if strings.ContainsFunc(uri, unicode.IsSpace) {
-        return false
-    }
+	if strings.ContainsFunc(uri, unicode.IsSpace) {
+		return false
+	}
 
 	u, err := url.Parse(uri)
 	if err != nil {

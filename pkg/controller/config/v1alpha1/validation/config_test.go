@@ -462,33 +462,33 @@ var _ = Describe("ExtensionConfig validation", func() {
 		Expect(errs[0].Type).To(Equal(field.ErrorTypeInvalid))
 		Expect(errs[0].Field).To(Equal("aptRepositories[0].keyUrl"))
 	})
-        It("should require ntpd config if ntpd is selected in an override", func() {
-            config.NTP.Daemon = configv1alpha1.SystemdTimesyncd
-            config.NTP.UbuntuVersionOverrides = []configv1alpha1.NTPUbuntuVersionOverride{
-                {UbuntuVersion: "22.04", Daemon: configv1alpha1.NTPD},
-            }
-            errs := ValidateExtensionConfig(config)
-            Expect(errs).To(ConsistOf(PointTo(MatchFields(IgnoreExtras, Fields{
-                "Type":  Equal(field.ErrorTypeRequired),
-                "Field": Equal("ntpd"),
-            }))))
-        })
+	It("should require ntpd config if ntpd is selected in an override", func() {
+		config.NTP.Daemon = configv1alpha1.SystemdTimesyncd
+		config.NTP.UbuntuVersionOverrides = []configv1alpha1.NTPUbuntuVersionOverride{
+			{UbuntuVersion: "22.04", Daemon: configv1alpha1.NTPD},
+		}
+		errs := ValidateExtensionConfig(config)
+		Expect(errs).To(ConsistOf(PointTo(MatchFields(IgnoreExtras, Fields{
+			"Type":  Equal(field.ErrorTypeRequired),
+			"Field": Equal("ntpd"),
+		}))))
+	})
 	It("should succeed with valid suite and components", func() {
 		config.AptRepositories = []configv1alpha1.AptRepository{
 			{Name: "docker", URI: "https://download.docker.com/linux/ubuntu", Suite: "jammy", Components: []string{"stable", "main"}},
-			{Name: "custom", URI: "https://download.example.com/linux/ubuntu", Suite: "$RELEASE", Components: []string{"stable"}}
+			{Name: "custom", URI: "https://download.example.com/linux/ubuntu", Suite: "$RELEASE", Components: []string{"stable"}},
 		}
 		Expect(ValidateExtensionConfig(config)).To(BeEmpty())
 	})
-    It("should fail with whitespace in apt repository URI", func() {
-        config.AptRepositories = []configv1alpha1.AptRepository{
-            {Name: "docker", URI: "https://download.docker.com/linux/ubuntu jammy main"},
-        }
-        errs := ValidateExtensionConfig(config)
-        Expect(errs).To(HaveLen(1))
-        Expect(errs[0].Type).To(Equal(field.ErrorTypeInvalid))
-        Expect(errs[0].Field).To(Equal("aptRepositories[0].uri"))
-    })
+	It("should fail with whitespace in apt repository URI", func() {
+		config.AptRepositories = []configv1alpha1.AptRepository{
+			{Name: "docker", URI: "https://download.docker.com/linux/ubuntu jammy main"},
+		}
+		errs := ValidateExtensionConfig(config)
+		Expect(errs).To(HaveLen(1))
+		Expect(errs[0].Type).To(Equal(field.ErrorTypeInvalid))
+		Expect(errs[0].Field).To(Equal("aptRepositories[0].uri"))
+	})
 	It("should fail with newline injection in suite", func() {
 		config.AptRepositories = []configv1alpha1.AptRepository{
 			{Name: "docker", URI: "https://download.docker.com/linux/ubuntu", Suite: "jammy\ndeb [trusted=yes] http://evil.example.com stable main"},
