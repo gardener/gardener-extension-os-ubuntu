@@ -7,7 +7,11 @@ if [ -f /etc/cloud/build.info ]; then
   BUILD_SERIAL=$(grep '^serial:' /etc/cloud/build.info | awk '{print $2}')
 fi
 
-until apt-get update -qq; do sleep 1; done
+until apt-get update -qq; do
+  _retry=$(( ${_retry:-0} + 1 ))
+  [ "$_retry" -ge 10 ] && { echo "ERROR: apt-get update failed after $_retry attempts" >&2; exit 1; }
+  sleep 5
+done
 
 install_package() {
   local name=$1
