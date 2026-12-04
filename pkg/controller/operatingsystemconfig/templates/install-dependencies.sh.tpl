@@ -7,7 +7,11 @@ if [ -f /etc/cloud/build.info ]; then
   BUILD_SERIAL=$(grep '^serial:' /etc/cloud/build.info | awk '{print $2}')
 fi
 
-until apt-get update -qq; do sleep 1; done
+until apt-get update -qq; do
+  _retry=$(( ${_retry:-0} + 1 ))
+  [ "$_retry" -ge 10 ] && { echo "ERROR: apt-get update failed after $_retry attempts" >&2; exit 1; }
+  sleep 5
+done
 
 install_package() {
   local name=$1
@@ -15,7 +19,15 @@ install_package() {
   local hold=$3
 
   if [ -n "$version" ]; then
-    until apt-get install --no-upgrade -qqy "${name}=${version}"; do sleep 1; done
+    # --allow-downgrades: install pinned version even if a newer one is present
+    # (--no-upgrade would silently skip and then hold the wrong version).
+    until apt-get install --allow-downgrades -qqy "${name}=${version}"; do sleep 1; done
+    local installed
+    installed=$(dpkg-query -W -f='${Version}' "${name}" 2>/dev/null || true)
+    if [ "${installed}" != "${version}" ]; then
+      echo "ERROR: package ${name} version mismatch: requested=${version} installed=${installed}" >&2
+      exit 1
+    fi
   else
     until apt-get install --no-upgrade -qqy "${name}"; do sleep 1; done
   fi
