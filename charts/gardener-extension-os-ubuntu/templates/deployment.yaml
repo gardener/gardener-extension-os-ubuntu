@@ -20,7 +20,7 @@ spec:
         prometheus.io/name: "{{ .Release.Name }}"
         prometheus.io/scrape: "true"
         # default metrics endpoint in controller-runtime
-        prometheus.io/port: "{{ .Values.metrics.port }}"
+        prometheus.io/port: "{{ tpl .Values.metrics.port . }}"
       {{- end }}
       labels:
         {{- include "ubuntu.labels" . | nindent 8 }}
@@ -46,7 +46,8 @@ spec:
         {{- end }}
         - --ignore-operation-annotation={{ .Values.controllers.ignoreOperationAnnotation }}
         - --gardener-version={{ .Values.gardener.version }}
-        - --metrics-bind-address=:{{ .Values.metrics.port }}
+        - --metrics-bind-address=:{{ tpl .Values.metrics.port . }}
+        - --health-bind-address=:{{ tpl .Values.healthPort . }}
         env:
         - name: LEADER_ELECTION_NAMESPACE
           valueFrom:
@@ -60,6 +61,18 @@ spec:
           allowPrivilegeEscalation: false
           capabilities:
             drop: [ALL]
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: {{ tpl .Values.healthPort . }}
+            scheme: HTTP
+          initialDelaySeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: {{ tpl .Values.healthPort . }}
+            scheme: HTTP
+          initialDelaySeconds: 5
 {{- if .Values.config }}
         volumeMounts:
           - name: config
